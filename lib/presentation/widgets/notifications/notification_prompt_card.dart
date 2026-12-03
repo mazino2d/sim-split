@@ -46,29 +46,54 @@ class NotificationPromptCard extends ConsumerWidget {
       padding:
           const EdgeInsets.fromLTRB(AppTheme.gutter, 0, AppTheme.gutter, 16),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        padding: const EdgeInsets.fromLTRB(16, 16, 12, 8),
         decoration: BoxDecoration(
           border: Border.all(color: cs.outlineVariant),
           borderRadius: BorderRadius.circular(AppTheme.radiusL),
         ),
-        child: Row(
+        // Text across the full width, actions underneath: in one row the
+        // buttons left the text a narrow column of many lines.
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(Icons.notifications_none_outlined,
-                size: 20, color: cs.onSurfaceVariant),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(l10n.notificationPrompt,
-                  style: theme.textTheme.bodySmall),
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Icon(Icons.notifications_none_outlined,
+                        size: 20, color: cs.onSurfaceVariant),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(l10n.notificationPrompt,
+                        style: theme.textTheme.bodyMedium),
+                  ),
+                ],
+              ),
             ),
-            TextButton(
-              onPressed: context.tracked(TelemetryEvent.tapNotificationsNotNow,
-                  busy ? null : notifier.notNow),
-              child: Text(l10n.notNow),
-            ),
-            FilledButton.tonal(
-              onPressed: context.tracked(TelemetryEvent.tapTurnOnNotifications,
-                  busy ? null : notifier.turnOn),
-              child: Text(l10n.notificationTurnOn),
+            const SizedBox(height: 8),
+            // Wraps instead of overflowing at large text scales.
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                TextButton(
+                  onPressed: context.tracked(
+                      TelemetryEvent.tapNotificationsNotNow,
+                      busy ? null : notifier.notNow),
+                  child: Text(l10n.notNow),
+                ),
+                FilledButton.tonal(
+                  onPressed: context.tracked(
+                      TelemetryEvent.tapTurnOnNotifications,
+                      busy ? null : notifier.turnOn),
+                  child: Text(l10n.notificationTurnOn),
+                ),
+              ],
             ),
           ],
         ),
