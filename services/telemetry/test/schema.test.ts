@@ -58,3 +58,20 @@ test('parses usage events and rejects free text in names', () => {
   assert.equal(row.duration_ms, 120);
   assert.throws(() => parseUsageEvents({ events: [{ ...event, screen: '/groups/aB3dE5fG7hJ9kL1mN2pQ ' }] }, now), InvalidPayload);
 });
+
+test('a malformed result is dropped, not the batch', () => {
+  const event = {
+    uid: 'u1', session_id: 'sess-0001', kind: 'op', name: 'op_update_notification_prefs',
+    platform: 'android', app_version: '2026.11.23',
+  };
+  const dropped: string[] = [];
+  const rows = parseUsageEvents(
+    { events: [{ ...event, result: '1h' }, { ...event, result: 'hour' }] },
+    now,
+    (name) => dropped.push(name),
+  );
+  assert.deepEqual(rows.map((r) => r.result), [null, 'hour']);
+  assert.deepEqual(dropped, ['op_update_notification_prefs']);
+  // Anything else malformed still fails the request.
+  assert.throws(() => parseUsageEvents({ events: [{ ...event, name: 'Op Bad' }] }, now), InvalidPayload);
+});

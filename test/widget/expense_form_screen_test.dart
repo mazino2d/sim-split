@@ -214,4 +214,97 @@ void main() {
       const TextSelection(baseOffset: 0, extentOffset: 9),
     );
   });
+
+  testWidgets('Next on the amount moves on to the description', (tester) async {
+    await pump(tester);
+    await tester.enterText(find.byType(TextFormField).first, '90000');
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+
+    final title = tester.widget<TextField>(find.byType(TextField).at(1));
+    expect(title.focusNode!.hasFocus, isTrue);
+    final amount = tester.widget<TextField>(find.byType(TextField).first);
+    expect(amount.focusNode!.hasFocus, isFalse);
+  });
+
+  group('uneven split (#202)', () {
+    /// The member split fields, in group order (An, Binh, Chi).
+    Finder split(int i) {
+      final fields = find.byType(TextFormField);
+      return fields.at(fields.evaluate().length - members.length + i);
+    }
+
+    String textOf(WidgetTester tester, int i) =>
+        tester.widget<TextFormField>(split(i)).controller!.text;
+
+    bool focused(WidgetTester tester, Finder field) => tester
+        .widget<TextField>(
+            find.descendant(of: field, matching: find.byType(TextField)))
+        .focusNode!
+        .hasFocus;
+
+    Future<void> openMode(WidgetTester tester, String mode) async {
+      await tester.enterText(find.byType(TextFormField).first, '90000');
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(mode));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> type(
+        WidgetTester tester, int i, String text, TextInputAction action) async {
+      await tester.tap(split(i));
+      await tester.pump();
+      await tester.enterText(split(i), text);
+      await tester.testTextInput.receiveAction(action);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('% keeps what was typed; untouched fields share the rest',
+        (tester) async {
+      await pump(tester);
+      await openMode(tester, '%');
+
+      await type(tester, 0, '50', TextInputAction.next);
+      expect([textOf(tester, 1), textOf(tester, 2)], ['25.00', '25.00']);
+
+      await type(tester, 1, '30', TextInputAction.next);
+      expect([textOf(tester, 0), textOf(tester, 2)], ['50', '20.00']);
+
+      // Every field typed: changing one rewrites none of the others.
+      await type(tester, 2, '20', TextInputAction.done);
+      await type(tester, 0, '40', TextInputAction.done);
+      expect(
+          [for (var i = 0; i < 3; i++) textOf(tester, i)], ['40', '30', '20']);
+    });
+
+    testWidgets('amount keeps what was typed', (tester) async {
+      await pump(tester);
+      await openMode(tester, 'Amount');
+
+      await type(tester, 1, '10000', TextInputAction.done);
+      expect([textOf(tester, 0), textOf(tester, 2)], ['40.000', '40.000']);
+
+      await type(tester, 0, '50000', TextInputAction.done);
+      expect([textOf(tester, 1), textOf(tester, 2)], ['10000', '30.000']);
+    });
+
+    testWidgets('Next walks the split fields; the amount keeps no focus',
+        (tester) async {
+      await pump(tester);
+      final amount = find.byType(TextFormField).first;
+      expect(focused(tester, amount), isTrue);
+
+      await openMode(tester, '%');
+      await type(tester, 0, '50', TextInputAction.next);
+      expect(focused(tester, split(1)), isTrue);
+      await tester.testTextInput.receiveAction(TextInputAction.next);
+      await tester.pumpAndSettle();
+      expect(focused(tester, split(2)), isTrue);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(focused(tester, split(2)), isFalse);
+      expect(focused(tester, amount), isFalse);
+    });
+  });
 }
