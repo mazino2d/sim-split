@@ -155,6 +155,8 @@ export interface SendRow {
   platform: string;
   locale: string;
   result: SendResult;
+  /** With message_id and uid, the row's key: one row per claimed send. */
+  device_id: string;
 }
 
 export interface SendLog {

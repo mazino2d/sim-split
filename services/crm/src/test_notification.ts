@@ -48,6 +48,7 @@ export const onDeviceWrite = async (deps: ActivityDeps, uid: string, deviceId: s
     platform: device.platform,
     locale: device.locale,
     result,
+    device_id: deviceId,
   });
   if (result === 'invalid_token') await deps.store.deleteDevice(uid, deviceId);
   deps.log({ severity: result === 'sent' ? 'INFO' : 'WARNING', kind: 'test_notification', result, platform: device.platform });

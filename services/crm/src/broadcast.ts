@@ -117,6 +117,7 @@ const sendOne = async (
     platform: device.platform,
     locale: device.locale,
     result,
+    device_id: device.id,
   });
   if (result === 'invalid_token') await deps.store.deleteDevice(uid, device.id);
   return result === 'sent';
