@@ -61,7 +61,7 @@ test('a fresh request sends one push to that device, past quiet hours, prefs and
   assert.equal(push.body, 'SimSplit sẽ báo bạn như thế này.');
   assert.equal(push.category, 'group_activity');
   assert.equal(push.source, 'system:test-notification');
-  assert.deepEqual(s.sends.rows.map((r) => [r.source, r.source_id, r.result]), [['system', 'test-notification', 'sent']]);
+  assert.deepEqual(s.sends.rows.map((r) => [r.source, r.source_id, r.result, r.device_id]), [['system', 'test-notification', 'sent', 'd1']]);
   // A registration write of the other device sends nothing.
   await s.request('d2');
   assert.equal(s.pusher.sent.length, 1);
