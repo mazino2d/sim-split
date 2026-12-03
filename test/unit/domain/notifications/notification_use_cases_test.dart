@@ -265,6 +265,28 @@ void main() {
       expect(const SettleReminderChange(SettleReminderPrefs()).usageResult,
           'day_0_at_1900_min_14d');
     });
+
+    test('every usage result passes the telemetry endpoint check', () {
+      // services/telemetry/src/schema.ts NAME: anything else makes the
+      // endpoint drop the result ('1h' and '1w' did).
+      final name = RegExp(r'^[a-z][a-z0-9_]{0,63}$');
+      final changes = <NotificationPrefsChange>[
+        for (final e in ActivityEvent.values)
+          for (final on in [true, false]) ActivityEventChange(e, on: on),
+        const OnlyInvolvingMeChange(on: true),
+        const OnlyInvolvingMeChange(on: false),
+        for (final b in ActivityBundle.values) BundleChange(b),
+        for (final c in GroupNotifyChoice.values) GroupChange('g', c),
+        const PauseChange(null),
+        for (final c in PauseChoice.values) PauseChange(c),
+        const QuietHoursChange(QuietHours()),
+        const SettleReminderChange(SettleReminderPrefs()),
+      ];
+      for (final change in changes) {
+        expect(change.usageResult, matches(name),
+            reason: '${change.runtimeType}');
+      }
+    });
   });
 
   group('MigrateMutedGroups (AC29)', () {
