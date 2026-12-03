@@ -177,6 +177,30 @@ void main() {
       expect(find.text(prompt), findsNothing);
     });
 
+    testWidgets('text spans the card, actions below, no overflow (#201)',
+        (tester) async {
+      for (final (width, scale) in [(360.0, 1.0), (320.0, 2.0)]) {
+        tester.view.physicalSize = Size(width, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await pump(
+          tester,
+          MediaQuery(
+            data: MediaQueryData(
+                size: Size(width, 800), textScaler: TextScaler.linear(scale)),
+            child: card(),
+          ),
+          group: shared,
+        );
+        expect(tester.takeException(), isNull);
+        final text = tester.getRect(find.text(prompt));
+        final button = tester.getRect(find.text('Turn on'));
+        // The prompt gets most of the width, and the actions sit under it.
+        expect(text.width, greaterThan(width * 0.6));
+        expect(button.top, greaterThanOrEqualTo(text.bottom));
+      }
+    });
+
     testWidgets('Turn on asks the system and records the outcome',
         (tester) async {
       await pump(tester, card(), group: shared);

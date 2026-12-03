@@ -63,6 +63,7 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen>
   final _titleController = TextEditingController();
   final _titleFocusNode = FocusNode();
   final _amountController = TextEditingController();
+  final _amountFocusNode = FocusNode();
   SplitType _splitType = SplitType.equal;
   ExpenseCategory _category = ExpenseCategory.other;
   String? _paidByMemberId;
@@ -80,6 +81,11 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen>
   final Map<String, FocusNode> _splitFocusNodes = {};
   final Map<String, String> _prevSplitTexts = {};
 
+  /// Members whose % or amount the user typed (or that were loaded from the
+  /// expense being edited). Redistribution never rewrites them: only the
+  /// untouched fields share what is left (#202).
+  final Set<String> _editedSplitIds = {};
+
   bool _membersInitialized = false;
   bool _defaultPayerResolved = false;
   bool _loadedExistingExpense = false;
@@ -96,6 +102,13 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen>
     super.initState();
     _titleController.addListener(_markDirty);
     _amountController.addListener(_onAmountChanged);
+    // Focus the amount once. `autofocus` would focus it again every time the
+    // list rebuilt it after it had scrolled off screen (#202).
+    if (!isEdit) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _amountFocusNode.requestFocus();
+      });
+    }
   }
 
   void _markDirty() {
@@ -114,6 +127,7 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen>
     _titleController.dispose();
     _titleFocusNode.dispose();
     _amountController.dispose();
+    _amountFocusNode.dispose();
     for (final c in _splitControllers.values) {
       c.dispose();
     }
@@ -200,6 +214,7 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen>
     for (final split in expense.splits) {
       final ctrl = _splitControllers[split.memberId];
       if (ctrl == null) continue;
+      _editedSplitIds.add(split.memberId);
       ctrl.text = switch (expense.splitType) {
         SplitType.percentage => (split.value / 100).toStringAsFixed(2),
         SplitType.exact =>
@@ -268,6 +283,7 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen>
   // ── Default & Redistribute ────────────────────────────────────────────────
 
   void _applyDefaultSplits() {
+    _editedSplitIds.clear();
     final active = _active;
     if (active.isEmpty) return;
     final n = active.length;
@@ -297,47 +313,72 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen>
     });
   }
 
+  /// After [changedMemberId] loses focus, the fields the user has not
+  /// edited share what the edited ones leave. Edited fields are never
+  /// rewritten; when every field is edited nothing changes and the total row
+  /// shows the difference.
   void _redistributeAfterBlur(String changedMemberId) {
     final active = _active;
     if (_isRedistributing || active.length <= 1) return;
+    if (!_editedSplitIds.contains(changedMemberId)) return;
     _isRedistributing = true;
 
     try {
-      final others = active
-          .where((m) => m.id != changedMemberId)
-          .where((m) => _splitFocusNodes[m.id]?.hasFocus != true)
-          .toList();
+      final edited =
+          active.where((m) => _editedSplitIds.contains(m.id)).toList();
+      // Includes an untouched field that just got focus from Next.
+      final others =
+          active.where((m) => !_editedSplitIds.contains(m.id)).toList();
       if (others.isEmpty) return;
-      final changedText = _splitControllers[changedMemberId]?.text ?? '';
+      String textOf(Member m) => _splitControllers[m.id]?.text ?? '';
 
       if (_splitType == SplitType.percentage) {
-        final changedVal = _parsePercentScaled(changedText);
-        if (changedVal == null) return; // invalid input: leave others as-is
-        final remaining = (10000 - changedVal).clamp(0, 10000);
+        var used = 0;
+        for (final m in edited) {
+          final v = _parsePercentScaled(textOf(m));
+          if (v == null) return; // invalid input: leave others as-is
+          used += v;
+        }
+        final remaining = (10000 - used).clamp(0, 10000);
         final m = others.length;
         final base = remaining ~/ m;
         setState(() {
           for (var i = 0; i < m; i++) {
             final val = i == m - 1 ? remaining - (m - 1) * base : base;
-            _splitControllers[others[i].id]?.text =
-                (val / 100).toStringAsFixed(2);
+            _setSplitText(others[i].id, (val / 100).toStringAsFixed(2));
           }
         });
       } else if (_splitType == SplitType.exact) {
-        final changedVal = parseMoneyToCents(changedText, _currencyCode);
         final total = _parseAmountCents();
-        if (changedVal == null || total == null) return;
-        final remaining = total - changedVal;
-        final values = _distributeCents(remaining, others.length);
+        if (total == null) return;
+        var used = 0;
+        for (final m in edited) {
+          final v = parseMoneyToCents(textOf(m), _currencyCode);
+          if (v == null) return;
+          used += v;
+        }
+        final values = _distributeCents(total - used, others.length);
         setState(() {
           for (var i = 0; i < others.length; i++) {
-            _splitControllers[others[i].id]?.text =
-                formatCentsForInput(values[i], _currencyCode);
+            _setSplitText(
+                others[i].id, formatCentsForInput(values[i], _currencyCode));
           }
         });
       }
     } finally {
       _isRedistributing = false;
+    }
+  }
+
+  /// Rewrites an untouched field; if it has focus, its text stays selected
+  /// so typing replaces it, and an emptied field falls back to it.
+  void _setSplitText(String memberId, String text) {
+    final ctrl = _splitControllers[memberId];
+    if (ctrl == null) return;
+    ctrl.text = text;
+    _prevSplitTexts[memberId] = text;
+    if (_splitFocusNodes[memberId]?.hasFocus == true) {
+      ctrl.selection = TextSelection(baseOffset: 0, extentOffset: text.length);
     }
   }
 
@@ -770,8 +811,12 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen>
         children: [
           TextFormField(
             controller: _amountController,
-            autofocus: !isEdit,
+            focusNode: _amountFocusNode,
             textAlign: TextAlign.center,
+            // Next goes on to the description, the usual second step.
+            textInputAction: TextInputAction.next,
+            onEditingComplete: () {}, // telemetry: keyboard, not an action
+            onFieldSubmitted: (_) => _focusTitle(), // telemetry: moves focus
             keyboardType: TextInputType.numberWithOptions(
               decimal: currencyHasDecimals(_currencyCode),
             ),
@@ -922,8 +967,9 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen>
                     TelemetryEvent.tapSplitType, (s) => _setSplitType(s.first)),
               ),
               const SizedBox(height: 16),
-              for (final member in _active)
-                _buildMemberSplitRow(member, currencyCode, l10n),
+              for (final (i, member) in _active.indexed)
+                _buildMemberSplitRow(member, currencyCode, l10n,
+                    next: i + 1 < _active.length ? _active[i + 1] : null),
               _buildSplitSumIndicator(currencyCode),
             ],
           ],
@@ -932,11 +978,14 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen>
     );
   }
 
+  /// [next] is the member whose field the keyboard's Next action moves to;
+  /// the last field gets Done.
   Widget _buildMemberSplitRow(
     Member member,
     String currencyCode,
-    AppLocalizations l10n,
-  ) {
+    AppLocalizations l10n, {
+    Member? next,
+  }) {
     final ctrl = _splitControllers[member.id];
     final focusNode = _splitFocusNodes[member.id];
     if (ctrl == null || focusNode == null) return const SizedBox.shrink();
@@ -971,8 +1020,20 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen>
                         currencyHasDecimals(currencyCode)),
               ),
               style: const TextStyle(fontFeatures: tabularFigures),
-              onChanged: (_) => setState(
-                  () => _isDirty = true), // telemetry: typing is not tracked
+              textInputAction:
+                  next != null ? TextInputAction.next : TextInputAction.done,
+              // Moves focus itself, in member order, instead of the default
+              // traversal that could land elsewhere on the screen.
+              onEditingComplete: () {}, // telemetry: keyboard, not an action
+              onFieldSubmitted: (_) => next != null
+                  // telemetry: keyboard Next/Done moves focus only
+                  ? _splitFocusNodes[next.id]?.requestFocus()
+                  : focusNode.unfocus(),
+              onChanged: (_) => setState(() {
+                // telemetry: typing is not tracked
+                _isDirty = true;
+                _editedSplitIds.add(member.id);
+              }),
               validator: (v) => _validateSplitField(v, l10n),
               decoration: InputDecoration(
                 hintText: switch (_splitType) {

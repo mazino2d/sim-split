@@ -205,9 +205,11 @@ enum PauseChoice {
       };
 
   String get wireName => switch (this) {
-        hour => '1h',
+        // Telemetry results must start with a letter: '1h' made the
+        // telemetry endpoint reject the whole batch.
+        hour => 'hour',
         untilMorning => 'until_morning',
-        week => '1w',
+        week => 'week',
       };
 }
 

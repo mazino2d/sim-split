@@ -125,7 +125,10 @@ export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
       } catch {
         return reject(401, 'invalid ID token');
       }
-      const rows = parseUsageEvents(body, receivedAt);
+      // Names the event, never the value: the value is what failed the check.
+      const rows = parseUsageEvents(body, receivedAt, (name) =>
+        deps.log({ severity: 'WARNING', kind: 'result_dropped', path: req.path, name }),
+      );
       if (rows.some((row) => row.uid !== uid)) return reject(403, 'events belong to another account');
       const granted = totalEvents.take('all', eventLimiter.take(uid, rows.length));
       if (rows.length > 0 && granted === 0) return reject(429, 'too many usage events today');

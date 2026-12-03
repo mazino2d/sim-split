@@ -144,20 +144,37 @@ export function parseErrorReports(body: unknown, receivedAt: Date, scrub: (s: st
   });
 }
 
-export function parseUsageEvents(body: unknown, receivedAt: Date): UsageEventRow[] {
+/**
+ * [onDroppedResult] hears of each event whose `result` is malformed. The
+ * event is kept without it: one bad value from an app build must not lose the
+ * whole batch, as a 400 does.
+ */
+export function parseUsageEvents(
+  body: unknown,
+  receivedAt: Date,
+  onDroppedResult: (name: string) => void = () => {},
+): UsageEventRow[] {
   const events = list(object(body, 'body').events, 'events', MAX_EVENTS_PER_REQUEST);
   return events.map((item) => {
     const e = object(item, 'event');
     const kind = oneOf(e, 'kind', KINDS);
+    const name = text(e, 'name', kind === 'screen' ? ROUTE : NAME, 128);
+    let result: string | null = null;
+    try {
+      result = optionalText(e, 'result', NAME, 64);
+    } catch (err) {
+      if (!(err instanceof InvalidPayload)) throw err;
+      onDroppedResult(name);
+    }
     return {
       received_at: receivedAt,
       uid: text(e, 'uid', /^[A-Za-z0-9]{1,128}$/, 128),
       session_id: text(e, 'session_id', ID, 64),
       client_time: optionalTime(e, 'client_time'),
       kind,
-      name: text(e, 'name', kind === 'screen' ? ROUTE : NAME, 128),
+      name,
       screen: optionalText(e, 'screen', ROUTE, 128),
-      result: optionalText(e, 'result', NAME, 64),
+      result,
       duration_ms: optionalInt(e, 'duration_ms', 3_600_000),
       platform: oneOf(e, 'platform', PLATFORMS),
       app_version: text(e, 'app_version', VERSION, 32),
