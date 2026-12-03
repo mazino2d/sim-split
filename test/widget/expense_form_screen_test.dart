@@ -215,6 +215,18 @@ void main() {
     );
   });
 
+  testWidgets('Next on the amount moves on to the description', (tester) async {
+    await pump(tester);
+    await tester.enterText(find.byType(TextFormField).first, '90000');
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+
+    final title = tester.widget<TextField>(find.byType(TextField).at(1));
+    expect(title.focusNode!.hasFocus, isTrue);
+    final amount = tester.widget<TextField>(find.byType(TextField).first);
+    expect(amount.focusNode!.hasFocus, isFalse);
+  });
+
   group('uneven split (#202)', () {
     /// The member split fields, in group order (An, Binh, Chi).
     Finder split(int i) {
