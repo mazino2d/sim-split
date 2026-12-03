@@ -73,9 +73,25 @@ void main() {
       expect(result.getLeft().toNullable(), isA<AuthNoConnection>());
     });
 
-    test('reports a blocked popup as a failed sign-in', () async {
+    test('falls back to a redirect when Safari blocks the popup (#207)',
+        () async {
       when(() => firebaseAuth.signInWithPopup(any()))
           .thenThrow(fb.FirebaseAuthException(code: 'popup-blocked'));
+      when(() => firebaseAuth.signInWithRedirect(google))
+          .thenAnswer((_) async {});
+
+      final result = await repository().signInWithGoogle();
+
+      verify(() => firebaseAuth.signInWithRedirect(google)).called(1);
+      // The page leaves for Google: the screen shows no error.
+      expect(result.getLeft().toNullable(), isA<AuthCancelled>());
+    });
+
+    test('reports a failed redirect as a failed sign-in', () async {
+      when(() => firebaseAuth.signInWithPopup(any()))
+          .thenThrow(fb.FirebaseAuthException(code: 'popup-blocked'));
+      when(() => firebaseAuth.signInWithRedirect(any()))
+          .thenThrow(fb.FirebaseAuthException(code: 'internal-error'));
 
       final result = await repository().signInWithGoogle();
 

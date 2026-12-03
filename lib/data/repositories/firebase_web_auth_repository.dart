@@ -58,6 +58,25 @@ class FirebaseWebAuthRepository implements AuthRepository {
       if (user == null) return left(const AuthFailure.signInFailed());
       return right(_mapper.toEntity(user));
     } on fb.FirebaseAuthException catch (e) {
+      if (e.code == 'popup-blocked') return _signInWithRedirect();
+      return left(_mapError(e));
+    } catch (e) {
+      return left(AuthFailure.signInFailed(e.toString()));
+    }
+  }
+
+  /// Safari blocks the popup when Firebase opens it too long after the tap:
+  /// on the first sign-in after the page loads, Firebase is still loading
+  /// its sign-in frame (#207). A redirect needs no tap, and works in Safari
+  /// because the handler is on the app's own domain (#138). The page leaves
+  /// for Google; on return, Firebase signs the user in at start-up and
+  /// [watchCurrentUser] reports it.
+  Future<Either<Failure, AuthUser>> _signInWithRedirect() async {
+    try {
+      await _firebaseAuth.signInWithRedirect(_google);
+      // The page is leaving: nothing to show.
+      return left(const AuthFailure.cancelled());
+    } on fb.FirebaseAuthException catch (e) {
       return left(_mapError(e));
     } catch (e) {
       return left(AuthFailure.signInFailed(e.toString()));
