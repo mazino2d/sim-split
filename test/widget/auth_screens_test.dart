@@ -16,6 +16,7 @@ import 'package:simsplit/domain/use_cases/use_case.dart';
 import 'package:simsplit/presentation/providers/auth_providers.dart';
 import 'package:simsplit/presentation/screens/auth/sign_in_screen.dart';
 import 'package:simsplit/presentation/screens/settings/settings_screen.dart';
+import 'package:simsplit/presentation/utils/failure_message.dart';
 
 class _MockSignInWithGoogle extends Mock implements SignInWithGoogle {}
 
@@ -129,6 +130,37 @@ void main() {
 
       expect(find.text('You need a connection to sign in.'), findsNothing);
       expect(find.text("Couldn't sign in. Please try again."), findsNothing);
+    });
+
+    testWidgets('reports a failed sign-in with the provider code',
+        (tester) async {
+      final reported = <Object>[];
+      onFailureShown = reported.add;
+      addTearDown(() => onFailureShown = null);
+      when(() => signIn(any())).thenAnswer((_) async => left<Failure, AuthUser>(
+          const AuthFailure.signInFailed('internal-error: boom')));
+      await pumpScreen(tester);
+
+      await tester.tap(find.text('Continue with Google'));
+      await tester.pumpAndSettle();
+
+      expect(find.text("Couldn't sign in. Please try again."), findsOneWidget);
+      expect(reported.map((e) => '$e'),
+          ['auth_sign_in_failed: internal-error: boom']);
+    });
+
+    testWidgets('does not report a closed Google sign-in', (tester) async {
+      final reported = <Object>[];
+      onFailureShown = reported.add;
+      addTearDown(() => onFailureShown = null);
+      when(() => signIn(any())).thenAnswer(
+          (_) async => left<Failure, AuthUser>(const AuthFailure.cancelled()));
+      await pumpScreen(tester);
+
+      await tester.tap(find.text('Continue with Google'));
+      await tester.pumpAndSettle();
+
+      expect(reported, isEmpty);
     });
   });
 
