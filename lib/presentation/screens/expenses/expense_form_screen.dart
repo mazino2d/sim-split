@@ -813,6 +813,10 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen>
             controller: _amountController,
             focusNode: _amountFocusNode,
             textAlign: TextAlign.center,
+            // Next goes on to the description, the usual second step.
+            textInputAction: TextInputAction.next,
+            onEditingComplete: () {}, // telemetry: keyboard, not an action
+            onFieldSubmitted: (_) => _focusTitle(), // telemetry: moves focus
             keyboardType: TextInputType.numberWithOptions(
               decimal: currencyHasDecimals(_currencyCode),
             ),
