@@ -13,6 +13,7 @@ import 'package:simsplit/presentation/notifiers/auth_notifier.dart';
 import 'package:simsplit/presentation/providers/auth_providers.dart';
 import 'package:simsplit/presentation/theme/app_theme.dart';
 import 'package:simsplit/domain/entities/telemetry/telemetry_event.dart';
+import 'package:simsplit/presentation/utils/failure_message.dart';
 import 'package:simsplit/presentation/utils/tracking.dart';
 
 /// The only screen before the group list (R-3 AC1): the app name, one line
@@ -55,7 +56,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     result.fold(
       (failure) {
         // Closing Google's sheet is a choice, not an error.
-        if (failure is! AuthCancelled) setState(() => _failure = failure);
+        if (failure is AuthCancelled) return;
+        // The message below is fixed text, so report the failure here: its
+        // code is the only trace of why sign-in failed.
+        onFailureShown?.call(failure);
+        setState(() => _failure = failure);
       },
       (_) {},
     );

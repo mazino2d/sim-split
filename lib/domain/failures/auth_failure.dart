@@ -22,4 +22,9 @@ final class AuthNoConnection extends AuthFailure {
 final class AuthSignInFailed extends AuthFailure {
   const AuthSignInFailed([this.message]) : super('auth_sign_in_failed');
   final String? message;
+
+  /// Keeps the provider's code (e.g. `internal-error: …`) in error reports,
+  /// which send `toString()` as the message.
+  @override
+  String toString() => message == null ? name : '$name: $message';
 }
