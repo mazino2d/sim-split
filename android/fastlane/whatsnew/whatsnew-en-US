@@ -1,1 +1,1 @@
-Fixes: entering uneven splits by amount or percent no longer resets the other members' shares, and Next moves to the next field instead of jumping back up. Next on the amount now goes to the description. The notification permission card is easier to read. Usage stats are no longer lost on some devices.
+Fixes: Google sign-in on the web app no longer fails the first time in Safari on iPhone, and sign-in errors are now reported so we can fix them faster.
