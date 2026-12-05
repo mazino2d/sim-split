@@ -20,7 +20,7 @@ dependencies:
   riverpod_annotation: ^4.0.7
 
   # Navigation
-  go_router: ^18.1.4
+  go_router: ^18.1.5
 
   # Local database
   drift: ^2.35.4
