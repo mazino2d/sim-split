@@ -13,11 +13,11 @@
   },
   "dependencies": {
     "@formatjs/icu-messageformat-parser": "^3.5.23",
-    "@google-cloud/bigquery": "^9.6.1",
-    "@google-cloud/bigquery-storage": "^6.3.0",
-    "@google-cloud/tasks": "^7.3.1",
+    "@google-cloud/bigquery": "^9.7.0",
+    "@google-cloud/bigquery-storage": "^6.4.0",
+    "@google-cloud/tasks": "^7.4.0",
     "cron-parser": "^5.10.7",
-    "firebase-admin": "^14.5.1",
+    "firebase-admin": "^14.6.0",
     "intl-messageformat": "^12.2.1",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
