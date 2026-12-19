@@ -11,8 +11,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@google-cloud/bigquery-storage": "^6.3.0",
-    "firebase-admin": "^14.5.1"
+    "@google-cloud/bigquery-storage": "^6.4.0",
+    "firebase-admin": "^14.6.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
