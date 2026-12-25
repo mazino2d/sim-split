@@ -10,7 +10,7 @@
 // FIREBASE_JS_SDK_VERSION must equal firebase_core_web's
 // supportedFirebaseJsSdkVersion; test/unit/web/firebase_sdk_version_test.dart
 // fails when a dependency update changes it (as does web/firebase-messaging-sw.js).
-const FIREBASE_JS_SDK_VERSION = '13.1.0';
+const FIREBASE_JS_SDK_VERSION = '13.4.0';
 
 const base = `https://www.gstatic.com/firebasejs/${FIREBASE_JS_SDK_VERSION}`;
 
