@@ -8,8 +8,8 @@
 // firebase_core_web loads (supportedFirebaseJsSdkVersion); bump both
 // together. Without Hosting (flutter run) init.js is missing and push stays
 // off, which is fine: the app registers only with a FCM_VAPID_KEY build.
-importScripts('https://www.gstatic.com/firebasejs/13.1.0/firebase-app-compat.js');
-importScripts('https://www.gstatic.com/firebasejs/13.1.0/firebase-messaging-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging-compat.js');
 importScripts('/__/firebase/init.js');
 
 // Notification messages are displayed by the SDK; the app itself shows
