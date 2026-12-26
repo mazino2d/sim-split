@@ -11,11 +11,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@google-cloud/bigquery-storage": "^6.4.0",
+    "@google-cloud/bigquery-storage": "^6.4.1",
     "firebase-admin": "^14.7.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }
