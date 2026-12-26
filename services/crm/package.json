@@ -18,7 +18,7 @@
     "@google-cloud/tasks": "^7.4.0",
     "cron-parser": "^5.10.7",
     "firebase-admin": "^14.7.0",
-    "intl-messageformat": "^12.2.1",
+    "intl-messageformat": "^13.0.0",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },
